@@ -90,3 +90,4 @@ Lulus: cross-routing stereo, mute independen, gain, monitor satu kanal, output l
 
 ## Author
 Muzammil Fadhil (Mudil) · https://github.com/muzammilfadhil
+"# LocalCom" 
