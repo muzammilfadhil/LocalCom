@@ -1,0 +1,20 @@
+name: LocalCom unsigned IPA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test audio DSP
+        run: |
+          clang -std=c11 -Wall -Wextra -Werror Audio/MudAudio.c Tests/test_audio.c -lm -o /tmp/localcom-audio-test
+          /tmp/localcom-audio-test
+      - name: Build unsigned IPA
+        run: ./build-unsigned-ipa.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LocalCom-unsigned-ipa
+          path: dist/LocalCom-unsigned.ipa
