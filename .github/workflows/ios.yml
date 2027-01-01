@@ -1,20 +1,76 @@
-name: LocalCom unsigned IPA
+name: LocalCom iOS Build
+
 on:
   workflow_dispatch:
   push:
     branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  THEOS: ${{ github.workspace }}/theos
+  SWIFTPROTOBUF_VERSION: "1.29.0"
+
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js 26
+        uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+          package-manager-cache: false
+
+      - name: Check build environment
+        run: |
+          node --version
+          npm --version
+          swift --version
+          xcodebuild -version
+          xcodebuild -showsdks
+          xcodebuild -list -project LocalCom.xcodeproj
+
       - name: Test audio DSP
         run: |
-          clang -std=c11 -Wall -Wextra -Werror Audio/MudAudio.c Tests/test_audio.c -lm -o /tmp/localcom-audio-test
+          clang -std=c11 -O2 -Wall -Wextra -Werror \
+            Audio/MudAudio.c \
+            Tests/test_audio.c \
+            -lm -o /tmp/localcom-audio-test
+
           /tmp/localcom-audio-test
+
       - name: Build unsigned IPA
-        run: ./build-unsigned-ipa.sh
-      - uses: actions/upload-artifact@v4
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir -p diagnostics
+
+          bash -x ./build-unsigned-ipa.sh \
+            2>&1 | tee diagnostics/build.log
+
+      - name: Verify IPA
+        run: |
+          ls -lh dist/
+          unzip -t dist/LocalCom-unsigned.ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v7
         with:
           name: LocalCom-unsigned-ipa
           path: dist/LocalCom-unsigned.ipa
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: Upload build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: LocalCom-build-logs
+          path: diagnostics/
+          if-no-files-found: ignore
